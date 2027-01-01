@@ -136,6 +136,27 @@ class ActivityTestCase(DataTestCase):
         self.assertEqual(f1, f2, "Should have received the same Follow "
                                  "object that I first submitted")
 
+    def test_refollow_with_different_actor_only_updates_record(self):
+        g = Group.objects.get_or_create(name='ActorOnlyGroup')[0]
+        s = self.User.objects.get_or_create(username='actoronlyuser')[0]
+
+        f1 = follow(s, g)
+        self.assertTrue(f1.actor_only)
+
+        f2 = follow(s, g, actor_only=False)
+        self.assertEqual(f1.pk, f2.pk)
+        self.assertFalse(f2.actor_only)
+        self.assertEqual(
+            1,
+            Follow.objects.filter(
+                user=s, object_id=g.pk, content_type=self.group_ct
+            ).count(),
+        )
+
+        f3 = follow(s, g, actor_only=True)
+        self.assertEqual(f1.pk, f3.pk)
+        self.assertTrue(f3.actor_only)
+
     def test_following_models_OR_query(self):
         follow(self.user1, self.group, timestamp=self.testdate)
         self.assertSetEqual([self.user2, self.group],
